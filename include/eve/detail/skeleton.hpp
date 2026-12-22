@@ -163,16 +163,13 @@ EVE_NAMESPACE::_
     {
       constexpr auto max_repl = max_replication<Ts...>();
 
-      // Convert all values to tuples of wides of the expected width
-      auto slicer = []<typename T>(T t)
+      auto part = []<std::size_t I, typename T>(kumi::index_t<I>, T const& t)
       {
-        if constexpr (simd_value<T>) return t.storage().slice_to_expected();
-        else                         return kumi::fill<max_repl>(t);
+        if constexpr (simd_value<T>) return get<I>(t.storage());
+        else                         return t;
       };
 
-      // Build the lists of all ready-to-aggregate values
-      auto parts = kumi::make_tuple(slicer(ts)...);
-      auto process = [&]<std::size_t I>(kumi::index_t<I>) { return kumi::apply([&](auto... p) { return f( get<I>(p)... ); }, parts); };
+      auto process = [&]<std::size_t I>(kumi::index_t<I> i) { return f(part(i, ts)...); };
 
       using small_result_t = decltype(process(kumi::index<0>));
       using wide_t = typename small_result_t::template rescale<small_result_t::size() * max_repl>;
