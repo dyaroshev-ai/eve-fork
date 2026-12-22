@@ -7,6 +7,7 @@
 //==================================================================================================
 #pragma once
 
+#include <eve/arch/spec.hpp>
 #include <eve/arch/width.hpp>
 #include <eve/detail/abi.hpp>
 #include <eve/deps/kumi.hpp>
@@ -54,17 +55,36 @@ EVE_NAMESPACE::_
 
       auto slice() const
       {
-        std::array<subvalue_type, 2> data{};
+        if constexpr( current_api >= sve && replication == 2 )
+        {
+          return std::array<subvalue_type, 2> {kumi::get<0>(storage), kumi::get<1>(storage)};
+        }
+        else if constexpr( current_api >= sve && logical_value<Type> )
+        {
+          std::array<subvalue_type, 2> data;
 
-        auto src = reinterpret_cast<std::byte const*>(this);
-        auto dst = &data[0];
-        std::memcpy(dst, src, sizeof(*this) / 2);
+          [&]<std::size_t... I>(std::index_sequence<I...>)
+          {
+            ((get<I>(data[0].storage()) = kumi::get<I>(storage)), ...);
+            ((get<I>(data[1].storage()) = kumi::get<I + sizeof...(I)>(storage)), ...);
+          }(std::make_index_sequence<replication / 2> {});
 
-        auto src2 = src + sizeof(*this) / 2;
-        auto dst2 = &data[1];
-        std::memcpy(dst2, src2, sizeof(*this) / 2);
+          return data;
+        }
+        else
+        {
+          std::array<subvalue_type, 2> data{};
 
-        return data;
+          auto src = reinterpret_cast<std::byte const*>(this);
+          auto dst = &data[0];
+          std::memcpy(dst, src, sizeof(*this) / 2);
+
+          auto src2 = src + sizeof(*this) / 2;
+          auto dst2 = &data[1];
+          std::memcpy(dst2, src2, sizeof(*this) / 2);
+
+          return data;
+        }
       }
 
       // Return a view of the blob as a collection of wide of the expected size for this type.
