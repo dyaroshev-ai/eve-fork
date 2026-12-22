@@ -15,6 +15,7 @@
 #include <eve/traits/as_wide.hpp>
 #include <cstring>
 #include <array>
+#include <utility>
 
 EVE_NAMESPACE::_
 {
@@ -31,13 +32,24 @@ EVE_NAMESPACE::_
 
       void assign_parts(subvalue_type const& l, subvalue_type const& h)
       {
-        auto src = reinterpret_cast<std::byte const*>(&l);
-        auto dst = reinterpret_cast<std::byte*>(this);
-        std::memcpy(dst, src, sizeof(*this) / 2);
+        if constexpr( replication > 2 && logical_value<Type> )
+        {
+          [&]<std::size_t... I>(std::index_sequence<I...>)
+          {
+            ((kumi::get<I>(storage) = get<I>(l.storage())), ...);
+            ((kumi::get<I + sizeof...(I)>(storage) = get<I>(h.storage())), ...);
+          }(std::make_index_sequence<replication / 2> {});
+        }
+        else
+        {
+          auto src = reinterpret_cast<std::byte const*>(&l);
+          auto dst = reinterpret_cast<std::byte*>(this);
+          std::memcpy(dst, src, sizeof(*this) / 2);
 
-        auto src2 = reinterpret_cast<std::byte const*>(&h);
-        auto dst2 = dst + sizeof(*this) / 2;
-        std::memcpy(dst2, src2, sizeof(*this) / 2);
+          auto src2 = reinterpret_cast<std::byte const*>(&h);
+          auto dst2 = dst + sizeof(*this) / 2;
+          std::memcpy(dst2, src2, sizeof(*this) / 2);
+        }
       }
 
       auto slice() const
