@@ -7,7 +7,6 @@
 //==================================================================================================
 #pragma once
 
-#include <eve/arch/spec.hpp>
 #include <eve/arch/width.hpp>
 #include <eve/detail/abi.hpp>
 #include <eve/deps/kumi.hpp>
@@ -16,7 +15,6 @@
 #include <eve/traits/as_wide.hpp>
 #include <cstring>
 #include <array>
-#include <utility>
 
 EVE_NAMESPACE::_
 {
@@ -33,58 +31,23 @@ EVE_NAMESPACE::_
 
       void assign_parts(subvalue_type const& l, subvalue_type const& h)
       {
-        if constexpr( replication > 2 && logical_value<Type> )
-        {
-          [&]<std::size_t... I>(std::index_sequence<I...>)
-          {
-            ((kumi::get<I>(storage) = get<I>(l.storage())), ...);
-            ((kumi::get<I + sizeof...(I)>(storage) = get<I>(h.storage())), ...);
-          }(std::make_index_sequence<replication / 2> {});
-        }
-        else
-        {
-          auto src = reinterpret_cast<std::byte const*>(&l);
-          auto dst = reinterpret_cast<std::byte*>(this);
-          std::memcpy(dst, src, sizeof(*this) / 2);
-
-          auto src2 = reinterpret_cast<std::byte const*>(&h);
-          auto dst2 = dst + sizeof(*this) / 2;
-          std::memcpy(dst2, src2, sizeof(*this) / 2);
-        }
+        if constexpr( aggregated_abi<subvalue_type> ) storage = kumi::cat(l.storage().storage, h.storage().storage);
+        else                                          storage = storage_type {l, h};
       }
 
       auto slice() const
       {
-        if constexpr( current_api >= sve && replication == 2 )
-        {
-          return std::array<subvalue_type, 2> {kumi::get<0>(storage), kumi::get<1>(storage)};
-        }
-        else if constexpr( current_api >= sve && logical_value<Type> )
-        {
-          std::array<subvalue_type, 2> data;
+        std::array<subvalue_type, 2> data{};
 
-          [&]<std::size_t... I>(std::index_sequence<I...>)
-          {
-            ((get<I>(data[0].storage()) = kumi::get<I>(storage)), ...);
-            ((get<I>(data[1].storage()) = kumi::get<I + sizeof...(I)>(storage)), ...);
-          }(std::make_index_sequence<replication / 2> {});
+        auto src = reinterpret_cast<std::byte const*>(this);
+        auto dst = &data[0];
+        std::memcpy(dst, src, sizeof(*this) / 2);
 
-          return data;
-        }
-        else
-        {
-          std::array<subvalue_type, 2> data{};
+        auto src2 = src + sizeof(*this) / 2;
+        auto dst2 = &data[1];
+        std::memcpy(dst2, src2, sizeof(*this) / 2);
 
-          auto src = reinterpret_cast<std::byte const*>(this);
-          auto dst = &data[0];
-          std::memcpy(dst, src, sizeof(*this) / 2);
-
-          auto src2 = src + sizeof(*this) / 2;
-          auto dst2 = &data[1];
-          std::memcpy(dst2, src2, sizeof(*this) / 2);
-
-          return data;
-        }
+        return data;
       }
 
       // Return a view of the blob as a collection of wide of the expected size for this type.

@@ -156,6 +156,13 @@ EVE_NAMESPACE::_
     return ((( replication<Ts>() == max_repl) || (replication<Ts>() == 0) ) && ...);
   }
 
+  template<std::size_t I, typename T>
+  auto aggregate_part(T const& t)
+  {
+    if constexpr (simd_value<T>) return get<I>(t.storage());
+    else                         return t;
+  }
+
   template<typename Func, typename... Ts>
   auto aggregate(Func f, Ts... ts)
   {
@@ -163,13 +170,7 @@ EVE_NAMESPACE::_
     {
       constexpr auto max_repl = max_replication<Ts...>();
 
-      auto part = []<std::size_t I, typename T>(kumi::index_t<I>, T const& t)
-      {
-        if constexpr (simd_value<T>) return get<I>(t.storage());
-        else                         return t;
-      };
-
-      auto process = [&]<std::size_t I>(kumi::index_t<I> i) { return f(part(i, ts)...); };
+      auto process = [&]<std::size_t I>(kumi::index_t<I>) { return f(aggregate_part<I>(ts)...); };
 
       using small_result_t = decltype(process(kumi::index<0>));
       using wide_t = typename small_result_t::template rescale<small_result_t::size() * max_repl>;
