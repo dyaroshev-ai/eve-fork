@@ -31,13 +31,8 @@ EVE_NAMESPACE::_
 
       void assign_parts(subvalue_type const& l, subvalue_type const& h)
       {
-        auto src = reinterpret_cast<std::byte const*>(&l);
-        auto dst = reinterpret_cast<std::byte*>(this);
-        std::memcpy(dst, src, sizeof(*this) / 2);
-
-        auto src2 = reinterpret_cast<std::byte const*>(&h);
-        auto dst2 = dst + sizeof(*this) / 2;
-        std::memcpy(dst2, src2, sizeof(*this) / 2);
+        if constexpr( aggregated_abi<subvalue_type> ) storage = kumi::cat(l.storage().storage, h.storage().storage);
+        else                                          storage = storage_type {l, h};
       }
 
       auto slice() const

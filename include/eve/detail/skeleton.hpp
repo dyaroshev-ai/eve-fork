@@ -156,6 +156,13 @@ EVE_NAMESPACE::_
     return ((( replication<Ts>() == max_repl) || (replication<Ts>() == 0) ) && ...);
   }
 
+  template<std::ptrdiff_t N, typename T>
+  auto to_registers(T const& t)
+  {
+    if constexpr (simd_value<T>) return t.storage().slice_to_expected();
+    else                         return kumi::fill<N>(t);
+  }
+
   template<typename Func, typename... Ts>
   auto aggregate(Func f, Ts... ts)
   {
@@ -163,18 +170,9 @@ EVE_NAMESPACE::_
     {
       constexpr auto max_repl = max_replication<Ts...>();
 
-      // Convert all values to tuples of wides of the expected width
-      auto slicer = []<typename T>(T t)
-      {
-        if constexpr (simd_value<T>) return t.storage().slice_to_expected();
-        else                         return kumi::fill<max_repl>(t);
-      };
+      auto results = kumi::map(f, to_registers<max_repl>(ts)...);
 
-      // Build the lists of all ready-to-aggregate values
-      auto parts = kumi::make_tuple(slicer(ts)...);
-      auto process = [&]<std::size_t I>(kumi::index_t<I>) { return kumi::apply([&](auto... p) { return f( get<I>(p)... ); }, parts); };
-
-      using small_result_t = decltype(process(kumi::index<0>));
+      using small_result_t = kumi::element_t<0, decltype(results)>;
       using wide_t = typename small_result_t::template rescale<small_result_t::size() * max_repl>;
       using storage_t = typename wide_t::storage_type;
 
@@ -188,7 +186,7 @@ EVE_NAMESPACE::_
           };
 
           return kumi::cat(v_or_t(m)...);
-        }, kumi::generate<max_repl>(process));
+        }, results);
 
       // Returns decltype(auto) to ensure optimal codegen when dealing with non-product-type outputs
       auto rewrap = [](auto const& inner) -> decltype(auto)
