@@ -156,11 +156,11 @@ EVE_NAMESPACE::_
     return ((( replication<Ts>() == max_repl) || (replication<Ts>() == 0) ) && ...);
   }
 
-  template<std::size_t I, typename T>
-  auto aggregate_part(T const& t)
+  template<std::ptrdiff_t N, typename T>
+  auto to_registers(T const& t)
   {
-    if constexpr (simd_value<T>) return get<I>(t.storage());
-    else                         return t;
+    if constexpr (simd_value<T>) return t.storage().slice_to_expected();
+    else                         return kumi::fill<N>(t);
   }
 
   template<typename Func, typename... Ts>
@@ -170,9 +170,9 @@ EVE_NAMESPACE::_
     {
       constexpr auto max_repl = max_replication<Ts...>();
 
-      auto process = [&]<std::size_t I>(kumi::index_t<I>) { return f(aggregate_part<I>(ts)...); };
+      auto results = kumi::map(f, to_registers<max_repl>(ts)...);
 
-      using small_result_t = decltype(process(kumi::index<0>));
+      using small_result_t = kumi::element_t<0, decltype(results)>;
       using wide_t = typename small_result_t::template rescale<small_result_t::size() * max_repl>;
       using storage_t = typename wide_t::storage_type;
 
@@ -186,7 +186,7 @@ EVE_NAMESPACE::_
           };
 
           return kumi::cat(v_or_t(m)...);
-        }, kumi::generate<max_repl>(process));
+        }, results);
 
       // Returns decltype(auto) to ensure optimal codegen when dealing with non-product-type outputs
       auto rewrap = [](auto const& inner) -> decltype(auto)
