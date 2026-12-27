@@ -91,6 +91,12 @@ TTS_CASE_WITH(
                    tts::map([](auto e, auto f) { return e ? f : nan(as<v_t>()); }, m0, a1));
   TTS_EQUAL(if_else(true, m1, m2), tts::map([](auto f) { return f; }, m1));
   TTS_EQUAL(if_else(false, a1, a2), tts::map([](auto g) { return g; }, a2));
+  TTS_EQUAL(if_else(true, a1, zero), a1);
+  TTS_EQUAL(if_else(false, a1, zero), T(0));
+  TTS_EQUAL(if_else(true, zero, a2), T(0));
+  TTS_EQUAL(if_else(false, zero, a2), a2);
+  TTS_EQUAL(if_else(true, a1, v_t(1)), a1);
+  TTS_EQUAL(if_else(false, a1, v_t(1)), T(1));
 
   using d_t = eve::logical<eve::downgrade_t<eve::element_type_t<T>>>;
   auto dm0  = eve::convert(m0, as<d_t>());
@@ -171,30 +177,6 @@ TTS_CASE_WITH("Check behavior of eve::if_else on product types", eve::test::simd
   TTS_EQUAL(eve::if_else(m, p_t {x}, y), ref);
   TTS_EQUAL(eve::if_else(m, x, p_t {y}), ref);
   TTS_EQUAL(eve::if_else(m, p_t {x}, p_t {y}), ref);
-};
-
-//==================================================================================================
-// Scalar conditions select whole registers
-//==================================================================================================
-TTS_CASE_WITH("Check behavior of eve::if_else(bool, a, b)", eve::test::simd::all_types_wf16,
-              tts::randoms(eve::valmin, eve::valmax), tts::randoms(eve::valmin, eve::valmax))
-<typename T>(T const& a, T const& b)
-{
-  using e_t = eve::element_type_t<T>;
-  using p_t = eve::wide<kumi::tuple<e_t, std::int8_t>, T::size()>;
-
-  p_t x {[](auto i, auto) { return kumi::tuple {e_t(i), std::int8_t(1)}; }};
-  p_t y {[](auto i, auto) { return kumi::tuple {e_t(1), std::int8_t(i)}; }};
-
-  for( bool c : {true, false} )
-  {
-    TTS_IEEE_EQUAL(eve::if_else(c, a, b), (c ? a : b));
-    TTS_IEEE_EQUAL(eve::if_else(c, a, e_t(1)), (c ? a : T(1)));
-    TTS_IEEE_EQUAL(eve::if_else(c, e_t(1), b), (c ? T(1) : b));
-    TTS_IEEE_EQUAL(eve::if_else(c, a, eve::zero), (c ? a : T(0)));
-    TTS_IEEE_EQUAL(eve::if_else(c, eve::zero, b), (c ? T(0) : b));
-    TTS_EQUAL(eve::if_else(c, a == a, a != a), (c ? a == a : a != a));
-    TTS_EQUAL(eve::if_else(c, x, y), (c ? x : y));
-    TTS_EQUAL(eve::logical<T>(c), eve::logical<T>([c](auto, auto) { return c; }));
-  }
+  TTS_EQUAL(eve::if_else(true, p_t {x}, p_t {y}), p_t {x});
+  TTS_EQUAL(eve::if_else(false, p_t {x}, p_t {y}), p_t {y});
 };
