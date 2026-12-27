@@ -281,6 +281,11 @@ EVE_NAMESPACE::_
         return that;
       }
     }
+    else if constexpr( sizeof...(vs) == 0 && sizeof(T) < 4 && N >= fundamental_width_v<T> )
+    {
+      using i32_t = wide<std::int32_t, N * sizeof(T) / 4>;
+      return bit_cast(make(as<i32_t> {}, logical<std::int32_t>(v).mask()), as<logical<wide<T, N>>> {});
+    }
     else
     {
       return make(as<wide<T, N>> {}, logical<T>(v).mask(), logical<T>(vs).mask()...);

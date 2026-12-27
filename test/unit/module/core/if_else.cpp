@@ -91,6 +91,12 @@ TTS_CASE_WITH(
                    tts::map([](auto e, auto f) { return e ? f : nan(as<v_t>()); }, m0, a1));
   TTS_EQUAL(if_else(true, m1, m2), tts::map([](auto f) { return f; }, m1));
   TTS_EQUAL(if_else(false, a1, a2), tts::map([](auto g) { return g; }, a2));
+  TTS_EQUAL(if_else(true, a1, zero), a1);
+  TTS_EQUAL(if_else(false, a1, zero), T(0));
+  TTS_EQUAL(if_else(true, zero, a2), T(0));
+  TTS_EQUAL(if_else(false, zero, a2), a2);
+  TTS_EQUAL(if_else(true, a1, v_t(1)), a1);
+  TTS_EQUAL(if_else(false, a1, v_t(1)), T(1));
 
   using d_t = eve::logical<eve::downgrade_t<eve::element_type_t<T>>>;
   auto dm0  = eve::convert(m0, as<d_t>());
@@ -171,4 +177,6 @@ TTS_CASE_WITH("Check behavior of eve::if_else on product types", eve::test::simd
   TTS_EQUAL(eve::if_else(m, p_t {x}, y), ref);
   TTS_EQUAL(eve::if_else(m, x, p_t {y}), ref);
   TTS_EQUAL(eve::if_else(m, p_t {x}, p_t {y}), ref);
+  TTS_EQUAL(eve::if_else(true, p_t {x}, p_t {y}), p_t {x});
+  TTS_EQUAL(eve::if_else(false, p_t {x}, p_t {y}), p_t {y});
 };
