@@ -33,6 +33,10 @@ EVE_NAMESPACE::_
 #  include <eve/detail/function/simd/x86/make.hpp>
 #endif
 
+#if defined(EVE_INCLUDE_ARM_NEON_HEADER)
+#  include <eve/detail/function/simd/arm/neon/make.hpp>
+#endif
+
 #if defined(EVE_INCLUDE_ARM_SVE_HEADER)
 #  include <eve/detail/function/simd/arm/sve/make.hpp>
 #endif

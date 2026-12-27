@@ -42,10 +42,9 @@ template<typename R, typename T, eve::product_type U, eve::product_type V>
 template<scalar_value T, value U, value V, callable_options O>
  constexpr auto if_else_(EVE_REQUIRES(cpu_), O const&, T cond, U const& t, V const& f)
 {
-  if      constexpr( simd_value<U> && simd_value<V> ) return  is_nez(cond) ? t    : f;
-  else if constexpr( simd_value<U> )                  return  is_nez(cond) ? t    : U(f);
-  else if constexpr( simd_value<V> )                  return  is_nez(cond) ? V(t) : f;
-  else                                                return  is_nez(cond) ? t    : f;
+  if      constexpr( simd_value<U> ) return if_else(as_logical_t<U>(static_cast<bool>(cond)), t, f);
+  else if constexpr( simd_value<V> ) return if_else(as_logical_t<V>(static_cast<bool>(cond)), t, f);
+  else                               return is_nez(cond) ? t : f;
 }
 
 template<simd_value T, value U, value V, callable_options O>
@@ -114,7 +113,8 @@ if_else_(EVE_REQUIRES(cpu_), O const&, T const& cond, U const& u, Constant const
 {
   using tgt = as<U>;
 
-  if      constexpr( scalar_value<T> )        return static_cast<bool>(cond) ? u : v(tgt {});
+  if      constexpr( scalar_value<T> && simd_value<U> ) return if_else(as_logical_t<U>(static_cast<bool>(cond)), u, v);
+  else if constexpr( scalar_value<T> )        return static_cast<bool>(cond) ? u : v(tgt {});
   else if constexpr( eve::product_type<U> )  return if_else(cond, u, v(tgt {}));
   else if constexpr( !T::abi_type::is_wide_logical )  return if_else(cond, u, v(tgt {}));
   else
@@ -151,7 +151,8 @@ if_else_(EVE_REQUIRES(cpu_), O const&, T const& cond, Constant const& v, U const
 {
   using tgt = as<U>;
 
-  if      constexpr( scalar_value<T> )        return static_cast<bool>(cond) ? v(tgt {}) : u;
+  if      constexpr( scalar_value<T> && simd_value<U> ) return if_else(as_logical_t<U>(static_cast<bool>(cond)), v, u);
+  else if constexpr( scalar_value<T> )        return static_cast<bool>(cond) ? v(tgt {}) : u;
   else if constexpr( eve::product_type<U> )  return if_else(cond, v(tgt {}), u);
   else if constexpr( current_api >= avx512 )  return if_else(cond, v(tgt {}), u);
   else
