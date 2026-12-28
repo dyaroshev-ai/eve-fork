@@ -44,7 +44,7 @@ EVE_NAMESPACE::_
     }
     else
     {
-      return !any.behavior(current_api, opts, v);
+      return !any[opts](v);
     }
   }
 }

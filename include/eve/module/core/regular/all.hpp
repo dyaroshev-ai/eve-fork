@@ -115,3 +115,7 @@ EVE_NAMESPACE
 #if defined(EVE_INCLUDE_WASM_HEADER)
 #  include <eve/module/core/regular/impl/simd/wasm/all.hpp>
 #endif
+
+#if defined(EVE_INCLUDE_RISCV_HEADER)
+#  include <eve/module/core/regular/impl/simd/riscv/all.hpp>
+#endif

@@ -43,16 +43,22 @@ EVE_NAMESPACE::_
     }
     else
     {
-      if constexpr( C::is_complete )
-      {
-        if constexpr( C::is_inverted )  return count_true(v) == N;
-        else                            return true;
-      }
+      if constexpr (C::is_complete && !C::is_inverted) return true;
       else
       {
-        if constexpr (relative_conditional_expr<C>) return count_true[cx](v) == cx.count(as(v));
-        else                                        return count_true(logical_ornot(v, cx.mask(as(v)))) == N;
+        logical<wide<T, N>> m;
+        if constexpr (relative_conditional_expr<C>) m = sve_true(cx, as(v));
+        else                                        m = remove_garbage(cx.mask(as(v)));
+
+        return !svptest_any(m, svnot_z(m, v));
       }
     }
+  }
+
+  template<callable_options O, scalar_value T, width_type N>
+   bool all_(EVE_REQUIRES(sve_), O const& opts, top_bits<logical<wide<T, N>>> v) noexcept
+    requires sve_abi<abi_t<T, N>>
+  {
+    return all[opts](to_logical(v));
   }
 }

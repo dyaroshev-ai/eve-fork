@@ -29,4 +29,11 @@ EVE_NAMESPACE::_
     else if constexpr (sizeof(T) == 4) return svcntp_b32(m, v);
     else if constexpr (sizeof(T) == 8) return svcntp_b64(m, v);
   }
+
+  template<callable_options O, arithmetic_scalar_value T, width_type N>
+   std::ptrdiff_t count_true_(EVE_REQUIRES(sve_), O const& opts, top_bits<logical<wide<T, N>>> v) noexcept
+    requires sve_abi<abi_t<T, N>>
+  {
+    return count_true[opts](to_logical(v));
+  }
 }

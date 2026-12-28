@@ -417,6 +417,7 @@ Logical to_logical(eve::top_bits<Logical> mmask) noexcept
 
        if constexpr ( top_bits<Logical>::is_aggregated ) return Logical{to_logical(mmask.storage[0]), to_logical(mmask.storage[1])};
   else if constexpr ( current_api >= avx512            ) return Logical(mmask.storage);
+  else if constexpr ( current_api >= sve || current_api == rvv ) return bit_cast(mmask.storage, as<Logical>{});
   else if constexpr ( x86_abi<abi> )
   {
     // Idea is: put a corresponding part of mmask in each element

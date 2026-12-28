@@ -73,6 +73,6 @@ EVE_NAMESPACE::_
   template<callable_options O, typename T, width_type N>
    std::optional<std::ptrdiff_t> first_true_(EVE_REQUIRES(sve_), O const& opts, top_bits<logical<wide<T, N>>> m) noexcept
   {
-    return first_true.behavior(current_api, opts, to_logical(m));
+    return first_true[opts](to_logical(m));
   }
 }

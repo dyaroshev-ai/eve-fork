@@ -28,4 +28,12 @@ requires sve_abi<abi_t<T, N>>
   else if constexpr (!relative_conditional_expr<C>)     return svptest_any(remove_garbage(cond.mask(as(v))), v);
   else                                                  return svptest_any(sve_true(cond, as(v)) , v);
 }
+
+template<scalar_value T, width_type N, callable_options O>
+ bool
+any_(EVE_REQUIRES(sve_), O const& opts, top_bits<logical<wide<T, N>>> v) noexcept
+requires sve_abi<abi_t<T, N>>
+{
+  return any[opts](to_logical(v));
+}
 }
